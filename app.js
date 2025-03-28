@@ -1,61 +1,156 @@
 async function renderProduct() {
-    try {
-        // Data inladen
-        const result = await fetch("./data/products.json");
-        const { products: producten } = await result.json();
+  try {
+    // Data inladen
+    const result = await fetch("./data/products.json");
+    const { products: producten } = await result.json();
 
-        // Filters tonen na succesvolle fetch
-        document.getElementById("filter-buttons").classList.remove("d-none");
+    // Filters tonen na succesvolle fetch
+    document.getElementById("filter-buttons").classList.remove("d-none");
 
-        // Producten en filters tonen + filters instellen
-        displayProducts(producten);
-        setupFilters(producten);
-    } catch (error) {
-        const errorMessage = document.getElementById("error-message");
-        errorMessage.textContent = "Error while loading products.";
-        errorMessage.classList.remove("d-none"); // Zorgt ervoor dat de melding zichtbaar wordt
+    // Producten en filters tonen + filters instellen
+    displayProducts(producten);
+    setupFilters(producten);
+  } catch (error) {
+    const errorMessage = document.getElementById("error-message");
+    errorMessage.textContent = "Error while loading products.";
+    errorMessage.classList.remove("d-none"); // Zorgt ervoor dat de melding zichtbaar wordt
 
-        document.getElementById("filter-buttons").classList.add("d-none")
-    }
-    
+    document.getElementById("filter-buttons").classList.add("d-none");
+  }
 }
 
-// Functie om producten in de UI weer te geven
+// Functie om producten weer te geven
 function displayProducts(producten) {
-    const productContainer = document.getElementById('product-list');
-    productContainer.innerHTML = "";
+  const productContainer = document.getElementById("product-list");
+  productContainer.innerHTML = "";
 
-    producten.forEach(product => {
-        const productCard = `
-            <div class="col">
-                <div class="card mb-3">
-                    <img src="${product.image}" class="card-img-top" alt="${product.name}">
-                    <div class="card-body">
-                        <h5 class="card-title">${product.name} <span class="badge bg-dark">€${product.price}</span></h5>
-                        <p class="card-text">${product.description}</p>
-                        <button class="btn btn-dark">Add to cart</button>
-                    </div>
-                </div>
-            </div>
-        `;
-        productContainer.innerHTML += productCard;
+  producten.forEach((product) => {
+    const productCard = document.createElement("div");
+    productCard.classList.add("col");
+
+    productCard.innerHTML = `
+      <div class="card mb-3">
+        <img src="${product.image}" class="card-img-top" alt="${product.name}">
+        <div class="card-body">
+          <h5 class="card-title">
+            ${product.name} <span class="badge bg-dark">€${product.price}</span>
+          </h5>
+          <p class="card-text">${product.description}</p>
+        </div>
+      </div>
+    `;
+
+    // "Add to cart" button maken
+    const addToCartBtn = document.createElement("button");
+    addToCartBtn.classList.add("btn", "btn-dark");
+    addToCartBtn.textContent = "Add to cart";
+    addToCartBtn.addEventListener("click", () => {
+      addToCart(product);
     });
-}
 
+    // Button toevoegen aan card-body
+    productCard.querySelector(".card-body").appendChild(addToCartBtn);
+
+    // ProductCard toevoegen aan container
+    productContainer.appendChild(productCard);
+  });
+}
 
 // Functie om filters in te stellen
 function setupFilters(producten) {
-    document.querySelectorAll(".filter-btn").forEach(button => {
-        button.addEventListener("click", () => {
-            const category = button.getAttribute("data-category");
-            if (category === "all") {
-                displayProducts(producten);
-            } else {
-                const filteredProducts = producten.filter(product => product.category === category);
-                displayProducts(filteredProducts);
-            }
-        });
+  document.querySelectorAll(".filter-btn").forEach((button) => {
+    button.addEventListener("click", () => {
+      const category = button.getAttribute("data-category");
+      if (category === "all") {
+        displayProducts(producten);
+      } else {
+        const filteredProducts = producten.filter(
+          (product) => product.category === category
+        );
+        displayProducts(filteredProducts);
+      }
     });
+  });
 }
 
-renderProduct()
+let cart = [];
+
+// Product aan winkelwagen toevoegen
+function addToCart(product) {
+  // Check of het product al in de cart zit
+  const existingItem = cart.find((item) => item.id === product.id);
+  if (existingItem) {
+    // Verhoog aantal
+    existingItem.quantity++;
+  } else {
+    // Nieuw item toevoegen met quantity 1
+    cart.push({ ...product, quantity: 1 });
+  }
+
+  updateCartUI();
+}
+
+// Item uit de winkelwagen verwijderen
+function removeFromCart(productId) {
+  cart = cart.filter((item) => item.id !== productId);
+  updateCartUI();
+}
+
+// Winkelwagen UI updaten
+function updateCartUI() {
+  // Cart-teller bijwerken
+  const cartCounter = document.getElementById("cart-counter");
+  const totalItems = cart.reduce((acc, curr) => acc + curr.quantity, 0);
+  cartCounter.textContent = totalItems;
+
+  // Dropdown-menu selecteren
+  const dropdownMenu = document.querySelector(".dropdown-menu");
+  dropdownMenu.innerHTML = ""; // Leegmaken
+
+  if (cart.length === 0) {
+    // Als de cart leeg is
+    const emptyItem = document.createElement("li");
+    emptyItem.innerHTML = `<a class="dropdown-item" href="#">No products found</a>`;
+    dropdownMenu.appendChild(emptyItem);
+    return;
+  }
+
+  // Anders: winkelwagenitems tonen
+  let totalPrice = 0;
+
+  cart.forEach((item) => {
+    const itemTotal = item.price * item.quantity;
+    totalPrice += itemTotal;
+
+    const li = document.createElement("li");
+    li.classList.add(
+      "dropdown-item",
+      "d-flex",
+      "justify-content-between",
+      "align-items-center"
+    );
+    li.innerHTML = `
+        <div>
+          ${item.name} x${item.quantity} - €${itemTotal}
+        </div>
+        <button class="btn btn-danger btn-sm">Verwijderen</button>
+      `;
+
+    // Klik op verwijderknop
+    li.querySelector("button").addEventListener("click", () => {
+      removeFromCart(item.id);
+    });
+
+    dropdownMenu.appendChild(li);
+  });
+
+  // Totale prijs weergeven
+  const checkoutItem = document.createElement("li");
+  checkoutItem.classList.add("dropdown-item", "text-end");
+  checkoutItem.innerHTML = `
+      <strong>Check out: €${totalPrice}</strong>
+    `;
+  dropdownMenu.appendChild(checkoutItem);
+}
+
+renderProduct();
