@@ -92,7 +92,18 @@ function addToCart(product) {
 
 // Item uit de winkelwagen verwijderen
 function removeFromCart(productId) {
-  cart = cart.filter((item) => item.id !== productId);
+  // Zoek het item in de winkelwagen
+  const itemIndex = cart.findIndex((item) => item.id === productId);
+
+  if (itemIndex !== -1) {
+    // Als er meer dan 1 stuks van het product in de cart zitten, verlaag dan de quantity
+    if (cart[itemIndex].quantity > 1) {
+      cart[itemIndex].quantity--;
+    } else {
+      // Als het maar 1 is, verwijder het product volledig uit de cart
+      cart.splice(itemIndex, 1);
+    }
+  }
   updateCartUI();
 }
 
@@ -123,17 +134,12 @@ function updateCartUI() {
     totalPrice += itemTotal;
 
     const li = document.createElement("li");
-    li.classList.add(
-      "dropdown-item",
-      "d-flex",
-      "justify-content-between",
-      "align-items-center"
-    );
+    li.classList.add("dropdown-item", "d-flex", "justify-content-between", "align-items-center");
     li.innerHTML = `
         <div>
-          ${item.name} x${item.quantity} - €${itemTotal}
+            <span>${item.name} x${item.quantity} - €${itemTotal}</span>
+            <button class="btn btn-danger btn-sm">Verwijderen</button>
         </div>
-        <button class="btn btn-danger btn-sm">Verwijderen</button>
       `;
 
     // Klik op verwijderknop
@@ -144,11 +150,18 @@ function updateCartUI() {
     dropdownMenu.appendChild(li);
   });
 
+  // Scheidingslijn boven de checkout
+  const divider = document.createElement("li");
+  divider.innerHTML = '<hr class="dropdown-divider">';
+  dropdownMenu.appendChild(divider);
+
   // Totale prijs weergeven
   const checkoutItem = document.createElement("li");
-  checkoutItem.classList.add("dropdown-item", "text-end");
+  checkoutItem.classList.add("dropdown-item");
   checkoutItem.innerHTML = `
-      <strong>Check out: €${totalPrice}</strong>
+        <div>
+            <span>Check out: <strong class="text-end">€${totalPrice}</strong></span>
+        </div>
     `;
   dropdownMenu.appendChild(checkoutItem);
 }
