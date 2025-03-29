@@ -141,9 +141,9 @@ function updateCartUI() {
       "align-items-center"
     );
     li.innerHTML = `
-        <div>
-            <span>${item.name} x${item.quantity} - €${itemTotal}</span>
-            <button class="btn btn-danger btn-sm">Verwijderen</button>
+        <div class="d-flex justify-content-between align-items-center w-100">
+            <span>${item.name} x${item.quantity} - <strong>€${item.price}</strong></span>
+            <button class="btn btn-danger btn-sm ms-2">Verwijderen</button>
         </div>
       `;
 
@@ -162,9 +162,11 @@ function updateCartUI() {
 
   // Totale prijs weergeven
   const checkoutItem = document.createElement("li");
-  checkoutItem.classList.add("dropdown-item", "text-end", "fw-bold");
-  checkoutItem.style.cursor = "pointer"; // Geeft aan dat het klikbaar is
-  checkoutItem.textContent = `Check out: €${totalPrice}`;
+  checkoutItem.className = "dropdown-item d-flex justify-content-between";
+  checkoutItem.innerHTML = `
+    <span>Check out:</span>
+    <span><strong>€${totalPrice}</strong></span>
+  `;
 
   // Event listener: bij klikken wordt handleCheckout() uitgevoerd
   checkoutItem.addEventListener("click", handleCheckout);
